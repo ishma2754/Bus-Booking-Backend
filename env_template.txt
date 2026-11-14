@@ -1,0 +1,13 @@
+MONGO_URI=mongodb+srv://YOUR_USER:YOUR_PASSWORD@YOUR_CLUSTER.mongodb.net/bus_booking?retryWrites=true&w=majority
+GOOGLE_CLIENT_ID=YOUR_WEB_CLIENT_ID.apps.googleusercontent.com
+ACCESS_TOKEN_SECRET=replace-with-a-long-random-string
+ACCESS_TOKEN_EXPIRY=15m
+REFRESH_TOKEN_SECRET=replace-with-a-different-long-random-string
+REFRESH_TOKEN_EXPIRY=30d
+COOKIE_PASSWORD=replace-with-another-long-random-string
+ADMIN_LOGIN_EMAIL=you@email.com
+ADMIN_LOGIN_PASSWORD=choose-an-admin-password
+PORT=4000
+NODE_ENV=development
+CLIENT_ORIGIN=http://localhost:4000
+   

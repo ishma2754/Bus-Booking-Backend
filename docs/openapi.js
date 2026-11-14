@@ -1,0 +1,354 @@
+const errorSchema = {
+  type: "object",
+  properties: {
+    error: { type: "string" },
+  },
+};
+
+const userSchema = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    name: { type: "string" },
+    email: { type: "string" },
+    phone: { type: "string", nullable: true },
+    user_photo: { type: "string", nullable: true },
+  },
+};
+
+const sessionSchema = {
+  type: "object",
+  properties: {
+    user: userSchema,
+    accessToken: {
+      type: "string",
+    },
+    refreshToken: {
+      type: "string",
+      description: "Save this on the phone. Send it in the body of POST /auth/refresh and POST /user/refresh.",
+    },
+    isNewUser: { type: "boolean" },
+  },
+};
+
+export const openApiSpec = {
+  openapi: "3.0.3",
+  info: {
+    title: "Bus Booking API",
+    version: "1.0.0",
+    description:
+      "Email login and Google login return accessToken and refreshToken in JSON. The app stores both. Protected calls send Authorization: Bearer <accessToken>. POST /auth/refresh and POST /user/refresh take { refreshToken } in the body. Bus search and bus details need no token. Ticket routes do. Admin is /admin.",
+  },
+  servers: [{ url: "/" }],
+  tags: [
+    { name: "Auth" },
+    { name: "Buses" },
+    { name: "Tickets" },
+  ],
+  components: {
+    securitySchemes: {
+      bearerAuth: {
+        type: "http",
+        scheme: "bearer",
+        bearerFormat: "JWT",
+      },
+    },
+    schemas: {
+      Error: errorSchema,
+      Session: sessionSchema,
+    },
+  },
+  paths: {
+    "/auth/register": {
+      post: {
+        tags: ["Auth"],
+        summary: "Create an email account",
+        description: "Returns accessToken and refreshToken in the JSON body.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["name", "email", "password"],
+                properties: {
+                  name: { type: "string", example: "Asha" },
+                  email: { type: "string", example: "asha@email.com" },
+                  password: { type: "string", example: "secret123" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: "Account created",
+            content: { "application/json": { schema: sessionSchema } },
+          },
+          400: { description: "Missing or short password", content: { "application/json": { schema: errorSchema } } },
+          409: { description: "Email already registered", content: { "application/json": { schema: errorSchema } } },
+        },
+      },
+    },
+    "/auth/login": {
+      post: {
+        tags: ["Auth"],
+        summary: "Log in with email and password",
+        description: "Returns a new accessToken and refreshToken.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["email", "password"],
+                properties: {
+                  email: { type: "string", example: "asha@email.com" },
+                  password: { type: "string", example: "secret123" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: "Logged in", content: { "application/json": { schema: sessionSchema } } },
+          401: { description: "Wrong email or password", content: { "application/json": { schema: errorSchema } } },
+        },
+      },
+    },
+    "/auth/google": {
+      post: {
+        tags: ["Auth"],
+        summary: "Log in with Google",
+        description:
+          "Send the id_token from the Google sign-in button. Returns the same tokens as email login.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["id_token"],
+                properties: {
+                  id_token: { type: "string" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: "Logged in", content: { "application/json": { schema: sessionSchema } } },
+          401: { description: "Google token rejected", content: { "application/json": { schema: errorSchema } } },
+        },
+      },
+    },
+    "/auth/refresh": {
+      post: {
+        tags: ["Auth"],
+        summary: "Get a new access token",
+        description: "Send the saved refresh token in the JSON body.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["refreshToken"],
+                properties: {
+                  refreshToken: { type: "string" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: "New access token", content: { "application/json": { schema: sessionSchema } } },
+          401: { description: "Missing, expired, or revoked session", content: { "application/json": { schema: errorSchema } } },
+        },
+      },
+    },
+    "/auth/logout": {
+      post: {
+        tags: ["Auth"],
+        summary: "Revoke the session",
+        description: "Send the saved refresh token. The server forgets that session.",
+        requestBody: {
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  refreshToken: { type: "string" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: "Logged out",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: { success: { type: "boolean" } },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    "/auth/me": {
+      get: {
+        tags: ["Auth"],
+        summary: "Current user",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          200: {
+            description: "Signed-in user",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: { user: userSchema },
+                },
+              },
+            },
+          },
+          401: { description: "No access token or unknown user", content: { "application/json": { schema: errorSchema } } },
+          403: { description: "Access token expired", content: { "application/json": { schema: errorSchema } } },
+        },
+      },
+    },
+    "/bus/search": {
+      get: {
+        tags: ["Buses"],
+        summary: "Search buses",
+        parameters: [
+          {
+            name: "from",
+            in: "query",
+            required: true,
+            schema: { type: "string", example: "Lucknow" },
+          },
+          {
+            name: "to",
+            in: "query",
+            required: true,
+            schema: { type: "string", example: "Delhi" },
+          },
+          {
+            name: "date",
+            in: "query",
+            required: true,
+            schema: { type: "string", example: "2026-11-08" },
+          },
+          {
+            name: "type",
+            in: "query",
+            schema: {
+              type: "string",
+              enum: ["All", "A/C", "Non A/C", "Sleeper", "Seater"],
+              default: "All",
+            },
+          },
+        ],
+        responses: {
+          200: { description: "Matching buses" },
+          400: { description: "Missing from, to, or date" },
+        },
+      },
+    },
+    "/bus/locations": {
+      get: {
+        tags: ["Buses"],
+        summary: "Search cities",
+        parameters: [
+          {
+            name: "search",
+            in: "query",
+            schema: { type: "string", example: "luck" },
+          },
+        ],
+        responses: {
+          200: { description: "Cities matching the query" },
+        },
+      },
+    },
+    "/bus/{busId}": {
+      get: {
+        tags: ["Buses"],
+        summary: "Bus details",
+        parameters: [
+          {
+            name: "busId",
+            in: "path",
+            required: true,
+            schema: { type: "string", example: "bus_001" },
+          },
+        ],
+        responses: {
+          200: { description: "Bus" },
+          404: { description: "Not found" },
+        },
+      },
+    },
+    "/ticket/book": {
+      post: {
+        tags: ["Tickets"],
+        summary: "Book seats",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["busId", "date", "seatNumbers"],
+                properties: {
+                  busId: { type: "string", example: "bus_001" },
+                  date: { type: "string", example: "2026-11-04" },
+                  seatNumbers: {
+                    type: "array",
+                    items: { type: "number" },
+                    example: [1, 2],
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: "Booked" },
+          401: { description: "No access token" },
+          403: { description: "Access token expired" },
+        },
+      },
+    },
+    "/ticket/my-tickets": {
+      get: {
+        tags: ["Tickets"],
+        summary: "Tickets for the signed-in user",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", default: 1, example: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", default: 10, example: 10 },
+          },
+        ],
+        responses: {
+          200: { description: "Tickets" },
+          401: { description: "No access token" },
+          403: { description: "Access token expired" },
+        },
+      },
+    },
+  },
+};
