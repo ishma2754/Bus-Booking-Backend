@@ -21,7 +21,7 @@ const page = (title, body) => `<!DOCTYPE html>
 <body>
   <main>
     <h1>${title}</h1>
-    <p class="updated">Bus Booking. Last updated 15 November 2026.</p>
+    <p class="updated">RoadVia. Last updated 15 November 2026.</p>
     ${body}
     <p><a href="/about">About</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms</a></p>
   </main>
@@ -33,7 +33,7 @@ router.get("/about", (_req, res) => {
     page(
       "About",
       `
-      <p>Bus Booking is an app for finding buses and reserving a seat.</p>
+      <p>RoadVia is an app for finding buses and reserving a seat.</p>
       <h2>What you can do</h2>
       <ul>
         <li>Search buses by city, date, and bus type.</li>
@@ -42,7 +42,7 @@ router.get("/about", (_req, res) => {
         <li>View the ticket, including the seat numbers and PNR.</li>
       </ul>
       <h2>The service</h2>
-      <p>Search results and bookings come from the Bus Booking server. A booking is saved to the account or guest session that confirmed it.</p>
+      <p>Search results and bookings come from the RoadVia server. A booking is saved to the account or guest session that confirmed it.</p>
       `
     )
   );
@@ -53,7 +53,7 @@ router.get("/privacy", (_req, res) => {
     page(
       "Privacy Policy",
       `
-      <p>This policy explains what the Bus Booking app stores when you create an account, continue as a guest, or book a seat.</p>
+      <p>This policy explains what the RoadVia app stores when you create an account, continue as a guest, or book a seat.</p>
       <h2>Information we store</h2>
       <ul>
         <li>Account name and email, if you register or sign in with email.</li>
@@ -68,7 +68,7 @@ router.get("/privacy", (_req, res) => {
       <h2>How long we keep it</h2>
       <p>Account and booking records stay on the server until they are deleted. Signing out removes the session token from the app. The account and its bookings remain stored.</p>
       <h2>Contact</h2>
-      <p>Questions about this policy can be sent to the email address shown on the Bus Booking Play Store listing.</p>
+      <p>Questions about this policy can be sent to the email address shown on the RoadVia Play Store listing.</p>
       `
     )
   );
@@ -79,7 +79,7 @@ router.get("/terms", (_req, res) => {
     page(
       "Terms",
       `
-      <p>These terms apply when you use the Bus Booking app to look up buses and book seats.</p>
+      <p>These terms apply when you use the RoadVia app to look up buses and book seats.</p>
       <h2>Using the app</h2>
       <p>You can search for buses without an account. Booking a seat requires an account, including a guest account. You are responsible for checking the journey, date, and seat numbers before you confirm a booking.</p>
       <h2>Bookings</h2>
