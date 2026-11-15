@@ -13,6 +13,7 @@ const userSchema = {
     email: { type: "string" },
     phone: { type: "string", nullable: true },
     user_photo: { type: "string", nullable: true },
+    isGuest: { type: "boolean" },
   },
 };
 
@@ -37,7 +38,7 @@ export const openApiSpec = {
     title: "Bus Booking API",
     version: "1.0.0",
     description:
-      "Email login and Google login return accessToken and refreshToken in JSON. The app stores both. Protected calls send Authorization: Bearer <accessToken>. POST /auth/refresh and POST /user/refresh take { refreshToken } in the body. Bus search and bus details need no token. Ticket routes do. Admin is /admin.",
+      "To test protected routes, call POST /auth/guest with an empty body. Copy accessToken from the response, click Authorize, and paste it as the bearer token. No email or password is required. The token lasts 15 minutes. If it expires, call POST /auth/guest again or send the refreshToken to POST /auth/refresh. Email login and Google login return the same tokens. Bus search and bus details need no token. Ticket routes do.",
   },
   servers: [{ url: "/" }],
   tags: [
@@ -87,6 +88,20 @@ export const openApiSpec = {
           },
           400: { description: "Missing or short password", content: { "application/json": { schema: errorSchema } } },
           409: { description: "Email already registered", content: { "application/json": { schema: errorSchema } } },
+        },
+      },
+    },
+    "/auth/guest": {
+      post: {
+        tags: ["Auth"],
+        summary: "Continue as guest and get a test access token",
+        description:
+          "Creates a guest user with no email or password. Copy accessToken, then click Authorize and paste it. Use that token on GET /auth/me and POST /ticket/book.",
+        responses: {
+          200: {
+            description: "Guest session. Copy accessToken into Authorize.",
+            content: { "application/json": { schema: sessionSchema } },
+          },
         },
       },
     },

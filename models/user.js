@@ -5,6 +5,7 @@ const UserSchema = new Schema({
   phone: { type: String },
   name: { type: String },
   email: { type: String, required: true, unique: true },
+  isGuest: { type: Boolean, default: false },
   password: { type: String, select: false },
   refreshTokenHash: { type: String, select: false },
   user_photo: { type: String },

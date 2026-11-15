@@ -7,9 +7,10 @@ import User from "../models/user.js";
 const publicUser = (user) => ({
   id: user._id,
   name: user.name,
-  email: user.email,
+  email: user.isGuest ? null : user.email,
   phone: user.phone || null,
   user_photo: user.user_photo || null,
+  isGuest: Boolean(user.isGuest),
 });
 
 const hashToken = (token) =>
@@ -63,6 +64,17 @@ export const register = async (req, res) => {
     name,
     email,
     password: await bcrypt.hash(password, 10),
+  });
+
+  return issueSession(res, user, true);
+};
+
+export const continueAsGuest = async (_req, res) => {
+  const id = crypto.randomBytes(6).toString("hex");
+  const user = await User.create({
+    name: "Guest",
+    email: `guest-${id}@guest.local`,
+    isGuest: true,
   });
 
   return issueSession(res, user, true);

@@ -1,5 +1,6 @@
 import express from "express";
 import {
+  continueAsGuest,
   googleAuth,
   login,
   logout,
@@ -13,6 +14,7 @@ const router = express.Router();
 
 router.post("/register", register);
 router.post("/login", login);
+router.post("/guest", continueAsGuest);
 router.post("/google", googleAuth);
 router.post("/refresh", refresh);
 router.post("/logout", logout);
