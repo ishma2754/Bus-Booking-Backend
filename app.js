@@ -10,6 +10,7 @@ import authRoutes from "./routes/auth.js";
 import userRoutes from "./routes/user.js";
 import busRoutes from "./routes/bus.js";
 import ticketRoutes from "./routes/ticket.js";
+import legalRoutes from "./routes/legal.js";
 import { buildAdminJS } from "./config/setup.js";
 import { openApiSpec } from "./docs/openapi.js";
 
@@ -52,6 +53,8 @@ app.get("/health", (_req, res) => {
   res.status(200).json({ ok: true });
 });
 
+app.use(legalRoutes);
+
 app.use(
   "/api-docs",
   swaggerUi.serve,
@@ -77,6 +80,9 @@ const start = async () => {
         console.log(err);
       } else {
         console.log(`API docs  http://localhost:${PORT}/api-docs`);
+        console.log(`About     http://localhost:${PORT}/about`);
+        console.log(`Privacy   http://localhost:${PORT}/privacy`);
+        console.log(`Terms     http://localhost:${PORT}/terms`);
         console.log(`Admin     http://localhost:${PORT}/admin`);
       }
     });
