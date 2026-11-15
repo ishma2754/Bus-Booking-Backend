@@ -1,76 +1,90 @@
 import dotenv from "dotenv";
 import mongoose from "mongoose";
-import { buses, generateSeats, locations } from "./seedData.js";
+import {
+  buses,
+  generateSeats,
+  locations,
+  scheduledLocations,
+  DAY_COUNT,
+} from "./seedData.js";
 import Bus from "./models/bus.js";
 
 dotenv.config();
 
-const generateRandomTime = (baseDate) => {
-  const hour = Math.floor(Math.random() * 12) + 6;
-  const minute = Math.random() > 0.5 ? 30 : 0;
+const BATCH_SIZE = 500;
 
-  const dateTime = new Date(baseDate);
-  dateTime.setHours(hour, minute, 0, 0);
+const routeHours = (from, to) => {
+  const seed =
+    from.length * 13 +
+    to.length * 7 +
+    from.charCodeAt(0) +
+    to.charCodeAt(0);
+  return 6 + (seed % 14);
+};
 
-  return dateTime;
+const atTime = (dayOffset, hour, minute) => {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() + dayOffset);
+  date.setHours(hour, minute, 0, 0);
+  return date;
+};
+
+const formatDuration = hours => {
+  const wholeHours = Math.floor(hours);
+  const minutes = Math.round((hours - wholeHours) * 60);
+  return `${wholeHours}h ${String(minutes).padStart(2, "0")}m`;
+};
+
+const departureForType = index => {
+  const hours = [6, 10, 13, 17, 21];
+  return { hour: hours[index] ?? 8, minute: 30 };
 };
 
 async function seedDatabase() {
   try {
     await mongoose.connect(process.env.MONGO_URI);
-    console.log("Connected to MongoDB");
+    console.log(`Connected to database "${mongoose.connection.name}"`);
 
     await Bus.deleteMany();
     console.log("Old Bus Data Deleted");
 
-    const busesToInsert = [];
+    let batch = [];
+    let inserted = 0;
 
-    for (let i = 0; i < locations.length; i++) {
-      for (let j = i + 1; j < locations?.length; j++) {
-        const from = locations[i];
-        const to = locations[j];
+    const flush = async () => {
+      if (!batch.length) return;
+      await Bus.insertMany(batch, { ordered: false });
+      inserted += batch.length;
+      batch = [];
+      console.log(`Inserted ${inserted} buses`);
+    };
 
-        const baseDate = new Date();
+    for (const from of scheduledLocations) {
+      for (const to of scheduledLocations) {
+        if (from === to) continue;
 
-        for (let dayOffset = 0; dayOffset < 7; dayOffset++) {
-          const travelDate = new Date(baseDate);
-          travelDate.setDate(travelDate.getDate() + dayOffset);
+        const hours = routeHours(from, to);
 
-          const returnDate = new Date(travelDate);
-          returnDate.setDate(returnDate.getDate() + 1);
+        for (let dayOffset = 0; dayOffset < DAY_COUNT; dayOffset++) {
+          buses.forEach((bus, index) => {
+            const slot = departureForType(index);
+            const departureTime = atTime(dayOffset, slot.hour, slot.minute);
+            const arrivalTime = new Date(
+              departureTime.getTime() + hours * 60 * 60 * 1000,
+            );
+            const price = bus.price + hours * 20;
 
-          buses.forEach((bus) => {
-            const departureTime = generateRandomTime(travelDate);
-            const arrivalTime = generateRandomTime(travelDate);
-
-            busesToInsert.push({
+            batch.push({
               busId: `${bus.busId}_${from}_${to}_${dayOffset}`,
               from,
               to,
               departureTime,
               arrivalTime,
-              duration: "9h 30m",
+              duration: formatDuration(hours),
               availableSeats: 28,
-              price: bus.price,
-              originalPrice: bus.originalPrice,
-              company: bus.company,
-              busType: bus.busType,
-              rating: bus.rating,
-              totalReviews: bus.totalReviews,
-              badges: bus.badges,
-              seats: generateSeats(),
-            });
-
-            busesToInsert.push({
-              busId: `${bus.busId}_${to}_${from}_${dayOffset + 1}`,
-              from: to,
-              to: from,
-              departureTime: generateRandomTime(returnDate),
-              arrivalTime: generateRandomTime(returnDate),
-              duration: "9h 30m",
-              availableSeats: 28,
-              price: bus.price,
-              originalPrice: bus.originalPrice,
+              price,
+              originalPrice: bus.originalPrice + hours * 20,
               company: bus.company,
               busType: bus.busType,
               rating: bus.rating,
@@ -79,17 +93,79 @@ async function seedDatabase() {
               seats: generateSeats(),
             });
           });
+
+          if (batch.length >= BATCH_SIZE) {
+            await flush();
+          }
         }
       }
     }
 
-    await Bus.insertMany(busesToInsert);
-    console.log("Database Seeded Successfully ✅");
+    await flush();
+    console.log(
+      `Database seeded: ${inserted} buses, ${scheduledLocations.length} cities, ${DAY_COUNT} days`,
+    );
   } catch (error) {
     console.log("Error seeding database", error);
+    process.exitCode = 1;
   } finally {
-    mongoose.connection.close();
+    await mongoose.connection.close();
   }
 }
 
-seedDatabase();
+async function seedLocations() {
+  try {
+    await mongoose.connect(process.env.MONGO_URI);
+    console.log(`Connected to database "${mongoose.connection.name}"`);
+
+    const [fromCities, toCities] = await Promise.all([
+      Bus.distinct("from"),
+      Bus.distinct("to"),
+    ]);
+    const existing = new Set([...fromCities, ...toCities]);
+    const missing = locations.filter(city => !existing.has(city));
+    const sample = buses[0];
+    const seats = generateSeats();
+    const documents = missing.map(city => {
+      const departureTime = atTime(1, 8, 0);
+      const hours = routeHours(city, "Delhi");
+      return {
+        busId: `loc_${city}_Delhi`,
+        from: city,
+        to: "Delhi",
+        departureTime,
+        arrivalTime: new Date(departureTime.getTime() + hours * 60 * 60 * 1000),
+        duration: formatDuration(hours),
+        availableSeats: 28,
+        price: sample.price + hours * 20,
+        originalPrice: sample.originalPrice + hours * 20,
+        company: sample.company,
+        busType: sample.busType,
+        rating: sample.rating,
+        totalReviews: sample.totalReviews,
+        badges: sample.badges,
+        seats,
+      };
+    });
+
+    if (documents.length) {
+      await Bus.insertMany(documents);
+    }
+
+    const listed = new Set([...existing, ...missing]);
+    console.log(
+      `Location list: ${listed.size} cities. Added ${documents.length}.`,
+    );
+  } catch (error) {
+    console.log("Error seeding locations", error);
+    process.exitCode = 1;
+  } finally {
+    await mongoose.connection.close();
+  }
+}
+
+if (process.argv.includes("--locations-only")) {
+  seedLocations();
+} else {
+  seedDatabase();
+}
