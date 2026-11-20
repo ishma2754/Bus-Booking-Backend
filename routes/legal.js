@@ -21,7 +21,7 @@ const page = (title, body) => `<!DOCTYPE html>
 <body>
   <main>
     <h1>${title}</h1>
-    <p class="updated">RoadVia. Last updated 15 November 2026.</p>
+    <p class="updated">Journey Miles. Last updated 16 November 2026.</p>
     ${body}
     <p><a href="/about">About</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms</a></p>
   </main>
@@ -33,7 +33,7 @@ router.get("/about", (_req, res) => {
     page(
       "About",
       `
-      <p>RoadVia is an app for finding buses and reserving a seat.</p>
+      <p>Journey Miles is an app for finding buses and reserving a seat.</p>
       <h2>What you can do</h2>
       <ul>
         <li>Search buses by city, date, and bus type.</li>
@@ -42,7 +42,7 @@ router.get("/about", (_req, res) => {
         <li>View the ticket, including the seat numbers and PNR.</li>
       </ul>
       <h2>The service</h2>
-      <p>Search results and bookings come from the RoadVia server. A booking is saved to the account or guest session that confirmed it.</p>
+      <p>Search results and bookings come from the Journey Miles server. A booking is saved to the account or guest session that confirmed it.</p>
       `
     )
   );
@@ -53,22 +53,19 @@ router.get("/privacy", (_req, res) => {
     page(
       "Privacy Policy",
       `
-      <p>This policy explains what the RoadVia app stores when you create an account, continue as a guest, or book a seat.</p>
-      <h2>Information we store</h2>
+      <p>Journey Miles does not ask you to create an account, and it does not take a username, email, or password.</p>
+      <h2>Information we do not collect</h2>
       <ul>
-        <li>Account name and email, if you register or sign in with email.</li>
-        <li>A password hash, if you create a password. We do not store the password itself.</li>
-        <li>Google account id, name, email, and profile photo, if you sign in with Google.</li>
-        <li>A guest record with the name Guest, if you continue as a guest. The app does not ask you for an email.</li>
-        <li>Bookings: journey date, seat numbers, fare, booking time, ticket status, and PNR. Each booking is saved to your account or guest record.</li>
-        <li>A session token so you can stay signed in.</li>
+        <li>Your name.</li>
+        <li>Your email address.</li>
+        <li>A password.</li>
+        <li>A Google account, Google id, or profile photo.</li>
       </ul>
-      <h2>How we use it</h2>
-      <p>We use this information to sign you in, show your account, and keep your bookings. We do not sell it.</p>
-      <h2>How long we keep it</h2>
-      <p>Account and booking records stay on the server until they are deleted. Signing out removes the session token from the app. The account and its bookings remain stored.</p>
+      <h2>What the app uses</h2>
+      <p>When you search, the app sends the cities, date, and bus type you choose so the server can return matching buses. That search is not saved as a user profile.</p>
+      <p>We do not sell personal information. The app does not build an account from your use of it.</p>
       <h2>Contact</h2>
-      <p>Questions about this policy can be sent to the email address shown on the RoadVia Play Store listing.</p>
+      <p>Questions about this policy can be sent to the email address shown on the Journey Miles Play Store listing.</p>
       `
     )
   );
@@ -79,7 +76,7 @@ router.get("/terms", (_req, res) => {
     page(
       "Terms",
       `
-      <p>These terms apply when you use the RoadVia app to look up buses and book seats.</p>
+      <p>These terms apply when you use the Journey Miles app to look up buses and book seats.</p>
       <h2>Using the app</h2>
       <p>You can search for buses without an account. Booking a seat requires an account, including a guest account. You are responsible for checking the journey, date, and seat numbers before you confirm a booking.</p>
       <h2>Bookings</h2>

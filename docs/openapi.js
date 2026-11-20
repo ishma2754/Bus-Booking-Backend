@@ -348,18 +348,19 @@ export const openApiSpec = {
         security: [{ bearerAuth: [] }],
         parameters: [
           {
-            name: "page",
+            name: "status",
             in: "query",
-            schema: { type: "integer", default: 1, example: 1 },
-          },
-          {
-            name: "limit",
-            in: "query",
-            schema: { type: "integer", default: 10, example: 10 },
+            description:
+              "Filter tickets. Past returns Completed and Cancelled. Latest bookings come first.",
+            schema: {
+              type: "string",
+              enum: ["All", "Upcoming", "Past", "Completed", "Cancelled"],
+              example: "Upcoming",
+            },
           },
         ],
         responses: {
-          200: { description: "Tickets" },
+          200: { description: "All matching tickets, latest first" },
           401: { description: "No access token" },
           403: { description: "Access token expired" },
         },

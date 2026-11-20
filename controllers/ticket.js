@@ -2,30 +2,33 @@ import Bus from "../models/bus.js";
 import User from "../models/user.js";
 import Ticket from "../models/ticket.js";
 import { v4 as uuidv4 } from "uuid";
-import { getPagination, pageMeta } from "../utils/pagination.js";
 
 export const getUserTickets = async (req, res) => {
   try {
     const userId = req.userId;
-    const { page, limit, skip } = getPagination(req.query);
+    const status = String(req.query.status || "").trim();
     const filter = { user: userId };
 
-    const [tickets, total] = await Promise.all([
-      Ticket.find(filter)
-        .populate(
-          "bus",
-          "busId from to busType company departureTime arrivalTime price"
-        )
-        .sort({ bookedAt: -1 })
-        .skip(skip)
-        .limit(limit),
-      Ticket.countDocuments(filter),
-    ]);
+    if (status === "Upcoming") {
+      filter.status = "Upcoming";
+    } else if (status === "Completed") {
+      filter.status = "Completed";
+    } else if (status === "Cancelled") {
+      filter.status = "Cancelled";
+    } else if (status === "Past") {
+      filter.status = { $in: ["Completed", "Cancelled"] };
+    }
+
+    const tickets = await Ticket.find(filter)
+      .populate(
+        "bus",
+        "busId from to busType company departureTime arrivalTime price"
+      )
+      .sort({ bookedAt: -1 });
 
     res.status(200).json({
       success: true,
       tickets,
-      meta: pageMeta(page, limit, total),
     });
   } catch (error) {
     console.error("Error fetching tickets:", error);
