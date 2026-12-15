@@ -37,8 +37,12 @@ const formatDuration = hours => {
 };
 
 const departureForType = index => {
-  const hours = [6, 10, 13, 17, 21];
-  return { hour: hours[index] ?? 8, minute: 30 };
+  const hours = [5, 7, 9, 11, 13, 15, 17, 19, 21, 23];
+  const minutes = [0, 15, 30, 45];
+  return {
+    hour: hours[index % hours.length],
+    minute: minutes[index % minutes.length],
+  };
 };
 
 async function seedDatabase() {
